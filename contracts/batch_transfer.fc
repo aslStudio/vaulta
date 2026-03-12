@@ -1,0 +1,80 @@
+;; batch_transfer.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+#include "utils.fc";
+
+;; MVP: только TON batch (Jetton добавим после того, как доделаем Jetton payout в Transfer)
+
+global slice g_creator;
+global slice g_fee_collector;
+global int   g_fee_bps;
+global int   g_status;
+
+int ST_IDLE() inline { return 0; }
+int ST_DONE() inline { return 1; }
+
+() load_data() impure {
+  slice ds = get_data().begin_parse();
+  g_creator = ds~load_msg_addr();
+  g_fee_collector = ds~load_msg_addr();
+  g_fee_bps = ds~load_uint(16);
+  g_status = ds~load_uint(8);
+}
+
+() save_data() impure {
+  builder b = begin_cell();
+  b.store_slice(g_creator);
+  b.store_slice(g_fee_collector);
+  b.store_uint(g_fee_bps, 16);
+  b.store_uint(g_status, 8);
+  set_data(b.end_cell());
+}
+
+int calc_fee(int amount) inline { return (amount * g_fee_bps) / 10000; }
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+  load_data();
+  slice sender = get_src_addr(in_msg_full);
+
+  if (slice_empty?(in_msg_body)) {
+    ;; allow plain deploy/internal top-up messages
+    return ();
+  }
+
+  throw_unless(600, is_eq_addr(sender, g_creator));
+
+  int op = in_msg_body~load_uint(32);
+  int qid = in_msg_body~load_uint(64);
+
+  if (op == OP_EXEC_BATCH()) {
+    throw_unless(602, g_status == ST_IDLE());
+
+    ;; В body идёт список (n, затем n записей: addr, amount)
+    int n = in_msg_body~load_uint(16);
+
+    int total = 0;
+    int i = 0;
+    while (i < n) {
+      slice to = in_msg_body~load_msg_addr();
+      int amount = in_msg_body~load_coins();
+      total += amount;
+      ;; отправим каждому
+      send_ton(to, amount);
+      i += 1;
+    }
+
+    int fee = calc_fee(total);
+    if (fee > 0) {
+      send_ton(g_fee_collector, fee);
+    }
+
+    ;; Защита от частичного исполнения из-за недофинансирования
+    throw_unless(603, msg_value >= total + fee);
+
+    g_status = ST_DONE();
+    save_data();
+    return ();
+  }
+
+  throw(699);
+}

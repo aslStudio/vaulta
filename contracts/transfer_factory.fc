@@ -1,0 +1,174 @@
+;; transfer_factory.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+#include "utils.fc";
+
+global slice g_owner;
+global cell  g_code_transfer;
+global slice g_fee_collector;
+global int   g_next_id;
+global int   g_last_id;
+global slice g_last_addr;
+
+const int KEEP_GAS = 60000000; ;; 0.06 TON — запас на комиссии/хранение (можно 0.04..0.08)
+
+cell build_state_init(cell code, cell data) inline {
+  ;; StateInit (block.tlb)
+  return begin_cell()
+    .store_uint(0, 1)        ;; split_depth = nothing
+    .store_uint(0, 1)        ;; special = nothing
+    .store_uint(1, 1)        ;; code present
+    .store_ref(code)
+    .store_uint(1, 1)        ;; data present
+    .store_ref(data)
+    .store_dict(null())      ;; library = empty
+    .end_cell();
+}
+
+cell build_deploy_msg(slice dest, int value, cell state_init) inline {
+  cell body = begin_cell().end_cell();
+
+  builder b = begin_cell();
+
+  ;; ✅ internal message (relaxed) header in 6 bits
+  b.store_uint(BOUNCEABLE, 6);     ;; includes internal + ihr_disabled + bounce flags (stdlib)
+
+  ;; dest
+  b.store_slice(dest);
+
+  ;; value: grams + extra currencies
+  b.store_coins(value);
+  b.store_dict(null());            ;; empty extra currencies
+
+  ;; ihr_fee, fwd_fee, created_lt, created_at
+  b.store_coins(0);
+  b.store_coins(0);
+  b.store_uint(0, 64);
+  b.store_uint(0, 32);
+
+  ;; ✅ init+body in refs (stdlib helper)
+  b = store_statinit_ref_and_body_ref(b, state_init, body);
+
+  return b.end_cell();
+}
+
+() load_data() impure {
+  slice ds = get_data().begin_parse();
+
+  g_owner = ds~load_msg_addr();
+  g_code_transfer = ds~load_ref();
+  g_fee_collector = ds~load_msg_addr();
+  g_next_id = ds~load_uint(64);
+
+  ;; optional fields (backward compatible)
+  if (slice_empty?(ds)) {
+    g_last_id = 0;
+    g_last_addr = address_none();
+    return ();
+  }
+
+  g_last_id = ds~load_uint(64);
+
+  if (slice_empty?(ds)) {
+    g_last_addr = address_none();
+    return ();
+  }
+
+  g_last_addr = ds~load_msg_addr();
+}
+
+() save_data() impure {
+  builder b = begin_cell();
+  b.store_slice(g_owner);
+  b.store_ref(g_code_transfer);
+  b.store_slice(g_fee_collector);
+  b.store_uint(g_next_id, 64);
+  b.store_uint(g_last_id, 64);
+  b.store_slice(g_last_addr);
+  set_data(b.end_cell());
+}
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+  load_data();
+  slice sender = get_src_addr(in_msg_full);
+
+  if (slice_empty?(in_msg_body)) {
+    return ();
+  }
+
+  int op = in_msg_body~load_uint(32);
+  int qid = in_msg_body~load_uint(64);
+
+  if (op == OP_CREATE_TRANSFER()) {
+    int mode = in_msg_body~load_uint(8);
+    slice recipient = in_msg_body~load_msg_addr();
+    slice payer = in_msg_body~load_msg_addr();
+    int asset_tag = in_msg_body~load_uint(8);
+    slice jetton_master = in_msg_body~load_msg_addr();
+    int amount = in_msg_body~load_coins();
+    int fee_bps_snapshot = in_msg_body~load_uint(16);
+    int deadline = in_msg_body~load_uint(32);
+
+    ;; Пока поддерживается только TON-flow; jetton-path оставлен на следующий этап.
+    throw_unless(515, (mode >= 0) & (mode <= 2));
+    throw_unless(512, asset_tag == 0);
+    throw_unless(513, fee_bps_snapshot <= 2000);
+    throw_unless(514, amount > 0);
+
+    int id = g_next_id;
+    g_next_id += 1;
+
+    ;; data cell for Transfer
+    cell data = begin_cell()
+      .store_uint(id, 64)
+      .store_slice(sender)        ;; creator
+      .store_slice(recipient)
+      .store_uint(mode, 8)
+      .store_slice(payer)
+      .store_slice(address_none())  ;; funder will be set on funding
+      .store_uint(asset_tag, 8)
+      .store_slice(jetton_master)
+      .store_coins(amount)
+      .store_uint(fee_bps_snapshot, 16)
+      .store_slice(g_fee_collector)
+      .store_uint(deadline, 32)
+      .store_uint(0, 8)           ;; status
+      .end_cell();
+
+    cell state_init = build_state_init(g_code_transfer, data);
+
+    int hash = cell_hash(state_init);
+    slice transfer_addr = make_std_addr(BASECHAIN, hash);
+
+    g_last_id = id;
+    g_last_addr = transfer_addr;
+    save_data();
+
+    ;; важно: фиксируем стейт до экшенов
+    commit();
+
+    ;; сколько отправляем на деплой
+    int send_value = msg_value - KEEP_GAS;
+    throw_unless(511, send_value > 0);
+
+    cell deploy_msg = build_deploy_msg(transfer_addr, send_value, state_init);
+
+    ;; КЛЮЧ: IGNORE_ERRORS и БЕЗ PAY_FEES_SEPARATELY
+    ;; чтобы fwd_fee вычитался из send_value, и экшен не валил транзакцию
+    send_raw_message(deploy_msg, SEND_MODE_IGNORE_ERRORS);
+
+    return ();
+  }
+
+  throw(499);
+}
+
+(cell, int) get_last() method_id {
+  load_data();
+  cell c = begin_cell().store_slice(g_last_addr).end_cell();
+  return (c, g_last_id);
+}
+
+(int) get_ping() method_id {
+  return 777;
+}

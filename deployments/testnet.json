@@ -1,0 +1,10 @@
+{
+  "network": "testnet",
+  "wallet": "EQBzsdqDImdGavcbzLpJLMs8VpDdnjfQx1WJ-NOZ6JFIJqMm",
+  "contracts": {
+    "FeeCollector": "EQBcGYkH-wXWJIuIHwgI6ba7QCAEru7RaTvhtY6fuFOoixtK",
+    "ServiceConfig": "EQCsujbxWu0QBXWqrQDIXhwZThfzBE_MMkXa-X4-aZBNzmVT",
+    "TransferFactory": "EQAxpVE5HKojkMe2d4UtMtH-gIBErjPEOhkfMkv1ahgn6mZJ",
+    "BatchTransfer": "EQDVl0Wpyp5bqflt0nS08yk9HSps2XskuPLku1kw6tUVEYCD"
+  }
+}

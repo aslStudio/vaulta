@@ -1,0 +1,98 @@
+;; utils.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+
+;; ----------------------------------------------------
+;; Для новичка:
+;; internal message содержит "src" (кто отправил) внутри in_msg_full.
+;; Мы парсим in_msg_full и достаём src.
+;; ----------------------------------------------------
+
+slice get_src_addr(cell in_msg_full) inline {
+  slice s = begin_parse(in_msg_full);
+  int tag = s~load_uint(1);
+  throw_unless(100, tag == 0); ;; internal only
+  s~load_uint(1); ;; ihr_disabled
+  s~load_uint(1); ;; bounce
+  s~load_uint(1); ;; bounced
+  slice src = s~load_msg_addr();
+  return src;
+}
+
+;; ----------------------------------------------------
+;; Сравнение адресов без equal_slices:
+;; msg_addr может быть разного формата, но самый простой MVP-способ:
+;; сравнить хеши слайсов (для одинакового представления адреса совпадает).
+;; Для учебного проекта обычно достаточно.
+;; ----------------------------------------------------
+int is_eq_addr(slice a, slice b) inline {
+  return equal_slices_bits(a, b);
+}
+
+;; ----------------------------------------------------
+;; parse_fund: хотим считать funding только когда body начинается с OP_FUND
+;; Возвращаем: (ok, qid)
+;; ----------------------------------------------------
+(int, int) parse_fund(slice body) inline {
+  if (slice_empty?(body)) {
+    return (0, 0);
+  }
+  int op = body~load_uint(32);
+  int q = body~load_uint(64);
+  if (op == OP_FUND()) {
+    return (1, q);
+  }
+  return (0, 0);
+}
+
+;; ----------------------------------------------------
+;; Jetton internal_transfer parsing:
+;; Возвращаем: (amount, from_owner, forward_payload)
+;; Важно: forward_payload бывает inline или ref.
+;; ----------------------------------------------------
+(int, slice, slice) parse_jetton_internal_transfer(slice body) inline {
+  int op = body~load_uint(32);
+  throw_unless(110, op == JETTON_OP_INTERNAL_TRANSFER());
+
+  body~load_uint(64);          ;; query_id
+  int jet_amount = body~load_coins();
+  slice from = body~load_msg_addr();      ;; owner who sent jetton
+  body~load_msg_addr();        ;; response_destination (ignore)
+  body~load_coins();           ;; forward_ton_amount (ignore)
+
+  ;; forward_payload can be inline (rest of slice) or in a ref cell
+  int has_ref = body~load_uint(1);
+  if (has_ref == 0) {
+    ;; payload is inline: everything remaining in body
+    return (jet_amount, from, body);
+  } else {
+    ;; payload is in a referenced cell
+    cell c = body~load_ref();
+    slice payload = begin_parse(c);
+    return (jet_amount, from, payload);
+  }
+}
+
+slice make_std_addr(int workchain, int addr_hash) inline {
+  return begin_cell()
+    .store_uint(2, 2)          ;; addr_std tag '10'
+    .store_uint(0, 1)          ;; anycast = nothing
+    .store_int(workchain, 8)   ;; wc:int8
+    .store_uint(addr_hash, 256) ;; address hash is uint256
+    .end_cell()
+    .begin_parse();
+}
+
+
+() send_ton(slice to, int amount) impure inline {
+  ;; canonical internal msg with empty body
+  cell msg = begin_cell()
+    .store_uint(0x18, 6) ;; int_msg_info$0 + ihr_disabled + bounce
+    .store_slice(to)
+    .store_coins(amount)
+    .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1) ;; no extra currencies/fees/init/body
+    .end_cell();
+
+  ;; send exact amount, gas from contract balance
+  send_raw_message(msg, SEND_MODE_PAY_FEES_SEPARATELY);
+}

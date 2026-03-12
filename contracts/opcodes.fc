@@ -1,0 +1,24 @@
+;; opcodes.fc
+;; Тут просто константы, чтобы везде были одинаковые.
+
+int OP_CREATE_TRANSFER() inline { return 0x5452414e; } ;; "TRAN"
+int OP_CREATE_BATCH()    inline { return 0x42415443; } ;; "BATC"
+
+int OP_FUND()   inline { return 0x46554E44; } ;; "FUND"
+int OP_CLAIM()  inline { return 0x434C4149; } ;; "CLAI"
+int OP_CANCEL() inline { return 0x43414E43; } ;; "CANC"
+int OP_REFUND() inline { return 0x52454655; } ;; "REFU"
+
+int OP_SET_FEE()      inline { return 0x53464545; } ;; "SFEE"
+int OP_SET_LIMITS()   inline { return 0x534C494D; } ;; "SLIM" (не обязателен в MVP)
+int OP_SET_JWL()      inline { return 0x534A574C; } ;; "SJWL"
+int OP_SET_OWNER()    inline { return 0x534F574E; } ;; "SOWN"
+
+int OP_WITHDRAW_TON()    inline { return 0x57544844; } ;; "WTHD"
+int OP_WITHDRAW_JETTON() inline { return 0x574A5744; } ;; "WJWD"
+
+int OP_EXEC_BATCH() inline { return 0x45584254; } ;; "EXBT"
+
+;; Jetton (самые частые op)
+int JETTON_OP_TRANSFER()         inline { return 0xf8a7ea5; }    ;; transfer (обычно внешний вызов JettonWallet)
+int JETTON_OP_INTERNAL_TRANSFER() inline { return 0x178d4519; } ;; internal_transfer (JettonWallet -> получатель)

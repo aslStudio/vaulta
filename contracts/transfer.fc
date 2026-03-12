@@ -1,0 +1,233 @@
+;; transfer.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+#include "utils.fc";
+
+;; MODE:
+int MODE_ESCROW() inline { return 0; }            ;; creator = sender, funder=creator
+int MODE_INVOICE_OPEN() inline { return 1; }      ;; creator = recipient(merchant), funder=anyone
+int MODE_INVOICE_RESTRICTED() inline { return 2; };; funder must be payer
+
+;; STATUS:
+int ST_CREATED() inline { return 0; }
+int ST_FUNDED()  inline { return 1; }
+int ST_CLAIMED() inline { return 2; }
+int ST_CANCELLED() inline { return 3; }
+int ST_REFUNDED() inline { return 4; }
+
+;; ASSET:
+int ASSET_TON() inline { return 0; }
+int ASSET_JETTON() inline { return 1; }
+
+;; Storage
+global int   g_id;
+global slice g_creator;
+global slice g_recipient;
+global int   g_mode;
+global slice g_payer;        ;; only for restricted invoice; can be addr_none
+global slice g_funder;       ;; set on funding; addr_none before
+global int   g_asset_tag;
+global slice g_jetton_master;
+global int   g_amount;
+global int   g_fee_bps;
+global slice g_fee_collector;
+global int   g_deadline;
+global int   g_status;
+
+() load_data() impure {
+  slice ds = get_data().begin_parse();
+  g_id = ds~load_uint(64);
+  g_creator = ds~load_msg_addr();
+  g_recipient = ds~load_msg_addr();
+  g_mode = ds~load_uint(8);
+  g_payer = ds~load_msg_addr();
+  g_funder = ds~load_msg_addr();
+  g_asset_tag = ds~load_uint(8);
+  g_jetton_master = ds~load_msg_addr();
+  g_amount = ds~load_coins();
+  g_fee_bps = ds~load_uint(16);
+  g_fee_collector = ds~load_msg_addr();
+  g_deadline = ds~load_uint(32);
+  g_status = ds~load_uint(8);
+}
+
+() save_data() impure {
+  builder b = begin_cell();
+  b.store_uint(g_id, 64);
+  b.store_slice(g_creator);
+  b.store_slice(g_recipient);
+  b.store_uint(g_mode, 8);
+  b.store_slice(g_payer);
+  b.store_slice(g_funder);
+  b.store_uint(g_asset_tag, 8);
+  b.store_slice(g_jetton_master);
+  b.store_coins(g_amount);
+  b.store_uint(g_fee_bps, 16);
+  b.store_slice(g_fee_collector);
+  b.store_uint(g_deadline, 32);
+  b.store_uint(g_status, 8);
+  set_data(b.end_cell());
+}
+
+int calc_fee(int amount) inline {
+  ;; fee = amount * bps / 10000
+  return (amount * g_fee_bps) / 10000;
+}
+
+() require_status(int st) inline { throw_unless(430, g_status == st); }
+() require_recipient(slice sender) inline { throw_unless(431, is_eq_addr(sender, g_recipient)); }
+() require_creator(slice sender) inline { throw_unless(432, is_eq_addr(sender, g_creator)); }
+
+() require_can_fund(slice funder_candidate) inline {
+  if (g_mode == MODE_ESCROW()) {
+    ;; funder must be creator
+    throw_unless(440, is_eq_addr(funder_candidate, g_creator));
+  } elseif (g_mode == MODE_INVOICE_OPEN()) {
+    ;; anyone ok
+    return ();
+  } else {
+    ;; restricted
+    throw_unless(441, is_eq_addr(funder_candidate, g_payer));
+  }
+}
+
+int is_expired() inline {
+  return (g_deadline != 0) & (now() > g_deadline);
+}
+
+() mark_funded(slice funder_candidate) inline {
+  require_status(ST_CREATED());
+  require_can_fund(funder_candidate);
+  if (g_mode == MODE_ESCROW()) {
+    ;; For escrow, creator is always the payer/funder target.
+    g_funder = g_creator;
+  } else {
+    g_funder = funder_candidate;
+  }
+  g_status = ST_FUNDED();
+  save_data();
+}
+
+;; Упрощённая отправка TON (в stdlib есть send_raw_message, но сделаем хелпер)
+() send_simple(slice to, int amount) impure inline {
+  ;; canonical internal msg with empty body
+  cell msg = begin_cell()
+    .store_uint(0x18, 6) ;; int_msg_info$0 + ihr_disabled + bounce
+    .store_slice(to)
+    .store_coins(amount)
+    .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1) ;; no extra currencies/fees/init/body
+    .end_cell();
+
+  ;; send exact amount, gas from contract balance
+  send_raw_message(msg, SEND_MODE_PAY_FEES_SEPARATELY);
+}
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+  load_data();
+  slice sender = get_src_addr(in_msg_full);
+
+  ;; 1) Jetton deposit path: internal_transfer
+  if (slice_empty?(in_msg_body) == 0) {
+    slice tmp = in_msg_body;
+    int op_peek = tmp~load_uint(32);
+
+    if (op_peek == JETTON_OP_INTERNAL_TRANSFER()) {
+      ;; сразу распаковываем возвращаемые значения
+      (int jet_amount, slice from_owner, slice fwd_payload) = parse_jetton_internal_transfer(in_msg_body);
+
+      throw_unless(450, g_asset_tag == ASSET_JETTON());
+      throw_unless(451, jet_amount == g_amount);
+
+      mark_funded(from_owner);
+
+      ;; forward payload: (op, transfer_id, ...)
+      int fop = fwd_payload~load_uint(32);
+      int tid = fwd_payload~load_uint(64);
+      throw_unless(452, tid == g_id);
+
+      return ();
+    }
+  }
+
+  ;; 2) TON funding path: требуется OP_FUND
+  if (g_status == ST_CREATED()) {
+    (int ok2, int qid2) = parse_fund(in_msg_body);
+    if (ok2 == 1) {
+      throw_unless(460, g_asset_tag == ASSET_TON());
+      throw_unless(461, msg_value >= g_amount); ;; MVP
+      mark_funded(sender);
+      return ();
+    }
+  }
+
+  ;; 3) Управляющие вызовы (claim/cancel/refund)
+  if (slice_empty?(in_msg_body)) {
+    return ();
+  }
+  int op = in_msg_body~load_uint(32);
+  int qid = in_msg_body~load_uint(64);
+
+  if (op == OP_CLAIM()) {
+    require_status(ST_FUNDED());
+    require_recipient(sender);
+
+    int fee = calc_fee(g_amount);
+
+    ;; TON payout
+    if (g_asset_tag == ASSET_TON()) {
+      ;; отправляем fee в collector
+      if (fee > 0) {
+        send_simple(g_fee_collector, fee);
+      }
+      ;; отправляем остаток получателю
+      send_simple(g_recipient, g_amount - fee);
+
+    } else {
+      ;; Jetton payout: тут нужно вызвать JettonWallet.transfer с адреса jetton wallet контракта
+      ;; У контракта Transfer есть свой jetton wallet (для конкретного master).
+      ;; В MVP оставим как TODO, чтобы не дать “полукод”.
+      throw(470);
+    }
+
+    g_status = ST_CLAIMED();
+    save_data();
+    return ();
+  }
+
+  if (op == OP_CANCEL()) {
+    ;; cancel до funding: только creator
+    require_status(ST_CREATED());
+    require_creator(sender);
+    g_status = ST_CANCELLED();
+    save_data();
+    return ();
+  }
+
+  if (op == OP_REFUND()) {
+    ;; refund после funding: только creator и только после deadline (защита плательщика)
+    require_status(ST_FUNDED());
+    require_creator(sender);
+    throw_unless(480, is_expired());
+
+    if (g_asset_tag == ASSET_TON()) {
+      ;; вернуть деньги funder'у
+      send_simple(g_funder, g_amount);
+    } else {
+      ;; Jetton refund (TODO аналогично claim)
+      throw(481);
+    }
+
+    g_status = ST_REFUNDED();
+    save_data();
+    return ();
+  }
+
+  throw(499);
+}
+
+;; get methods (чтобы смотреть состояние)
+(int, int, int, int) get_state() method_id {
+  load_data();
+  return (g_id, g_mode, g_asset_tag, g_status);
+}
+

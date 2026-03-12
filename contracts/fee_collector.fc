@@ -1,0 +1,61 @@
+;; fee_collector.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+#include "utils.fc";
+
+;; Storage: owner:MsgAddress
+global slice g_owner;
+
+() load_data() impure {
+  slice ds = get_data().begin_parse();
+  g_owner = ds~load_msg_addr();
+}
+
+() save_data() impure {
+  builder b = begin_cell();
+  b.store_slice(g_owner);
+  set_data(b.end_cell());
+}
+
+() require_owner(slice sender) inline {
+  throw_unless(401, is_eq_addr(sender, g_owner));
+}
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+  load_data();
+  slice sender = get_src_addr(in_msg_full);
+
+  ;; По умолчанию FeeCollector просто принимает TON и любые jetton internal_transfer.
+  if (slice_empty?(in_msg_body)) {
+    return ();
+  }
+
+  int op = in_msg_body~load_uint(32);
+  int qid = in_msg_body~load_uint(64);
+
+  if (op == OP_WITHDRAW_TON()) {
+    require_owner(sender);
+    slice to = in_msg_body~load_msg_addr();
+    int amount = in_msg_body~load_coins();
+
+    ;; отправляем TON
+    send_raw_message(
+      begin_cell()
+        .store_uint(0x18, 6) ;; int_msg_info$0 + ihr_disabled + bounce
+        .store_slice(to)
+        .store_coins(amount)
+        .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1) ;; no extra currencies/fees/init/body
+      .end_cell(),
+      SEND_MODE_PAY_FEES_SEPARATELY
+    );
+    return ();
+  }
+
+  ;; Jetton withdraw сделаем позже (там нужно вызвать JettonWallet.transfer)
+  throw(499);
+}
+
+(slice) get_owner() method_id {
+  load_data();
+  return g_owner;
+}

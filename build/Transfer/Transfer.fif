@@ -1,0 +1,625 @@
+"Asm.fif" include
+// automatically generated from `contracts/transfer.fc` incl:`contracts/imports/stdlib.fc` incl:`contracts/opcodes.fc` incl:`contracts/utils.fc` 
+PROGRAM{
+  DECLPROC ~load_bool
+  DECLPROC store_bool
+  DECLPROC store_address_none
+  DECLPROC is_address_none
+  DECLPROC store_msg_flags_and_address_none
+  DECLPROC ~load_msg_flags
+  DECLPROC is_bounced
+  DECLPROC ~skip_bounced_prefix
+  DECLPROC store_statinit_ref_and_body_ref
+  DECLPROC store_only_body_ref
+  DECLPROC store_prefix_only_body
+  DECLPROC ~retrieve_fwd_fee
+  DECLPROC ~load_op
+  DECLPROC ~skip_op
+  DECLPROC store_op
+  DECLPROC ~load_query_id
+  DECLPROC ~skip_query_id
+  DECLPROC store_query_id
+  DECLPROC ~load_op_and_query_id
+  DECLPROC ~set_token_snake_metadata_entry
+  DECLPROC create_token_onchain_metadata
+  DECLPROC OP_CREATE_TRANSFER
+  DECLPROC OP_CREATE_BATCH
+  DECLPROC OP_FUND
+  DECLPROC OP_CLAIM
+  DECLPROC OP_CANCEL
+  DECLPROC OP_REFUND
+  DECLPROC OP_SET_FEE
+  DECLPROC OP_SET_LIMITS
+  DECLPROC OP_SET_JWL
+  DECLPROC OP_SET_OWNER
+  DECLPROC OP_WITHDRAW_TON
+  DECLPROC OP_WITHDRAW_JETTON
+  DECLPROC OP_EXEC_BATCH
+  DECLPROC JETTON_OP_TRANSFER
+  DECLPROC JETTON_OP_INTERNAL_TRANSFER
+  DECLPROC get_src_addr
+  DECLPROC is_eq_addr
+  DECLPROC parse_fund
+  DECLPROC parse_jetton_internal_transfer
+  DECLPROC make_std_addr
+  DECLPROC send_ton
+  DECLPROC MODE_ESCROW
+  DECLPROC MODE_INVOICE_OPEN
+  DECLPROC MODE_INVOICE_RESTRICTED
+  DECLPROC ST_CREATED
+  DECLPROC ST_FUNDED
+  DECLPROC ST_CLAIMED
+  DECLPROC ST_CANCELLED
+  DECLPROC ST_REFUNDED
+  DECLPROC ASSET_TON
+  DECLPROC ASSET_JETTON
+  DECLPROC load_data
+  DECLPROC save_data
+  DECLPROC calc_fee
+  DECLPROC require_status
+  DECLPROC require_recipient
+  DECLPROC require_creator
+  DECLPROC require_can_fund
+  DECLPROC is_expired
+  DECLPROC mark_funded
+  DECLPROC send_simple
+  DECLPROC recv_internal
+  86957 DECLMETHOD get_state
+  DECLGLOBVAR g_id
+  DECLGLOBVAR g_creator
+  DECLGLOBVAR g_recipient
+  DECLGLOBVAR g_mode
+  DECLGLOBVAR g_payer
+  DECLGLOBVAR g_funder
+  DECLGLOBVAR g_asset_tag
+  DECLGLOBVAR g_jetton_master
+  DECLGLOBVAR g_amount
+  DECLGLOBVAR g_fee_bps
+  DECLGLOBVAR g_fee_collector
+  DECLGLOBVAR g_deadline
+  DECLGLOBVAR g_status
+  ~load_bool PROCINLINE:<{
+    1 LDI
+    SWAP
+  }>
+  store_bool PROCINLINE:<{
+    SWAP
+    1 STI
+  }>
+  store_address_none PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    2 STU
+  }>
+  is_address_none PROCINLINE:<{
+    2 PLDU
+    0 EQINT
+  }>
+  store_msg_flags_and_address_none PROCINLINE:<{
+    SWAP
+    6 STU
+  }>
+  ~load_msg_flags PROCINLINE:<{
+    4 LDU
+    SWAP
+  }>
+  is_bounced PROCINLINE:<{
+    1 PUSHINT
+    AND
+    1 EQINT
+  }>
+  ~skip_bounced_prefix PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_statinit_ref_and_body_ref PROCINLINE:<{
+    7 PUSHINT
+    s0 s3 XCHG2
+    108 STU
+    STREF
+    STREF
+  }>
+  store_only_body_ref PROCINLINE:<{
+    1 PUSHINT
+    ROT
+    107 STU
+    STREF
+  }>
+  store_prefix_only_body PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    107 STU
+  }>
+  ~retrieve_fwd_fee PROCINLINE:<{
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    SKIPDICT
+    LDVARUINT16
+    NIP
+    LDVARUINT16
+    SWAP
+  }>
+  ~load_op PROCINLINE:<{
+    32 LDU
+    SWAP
+  }>
+  ~skip_op PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_op PROCINLINE:<{
+    SWAP
+    32 STU
+  }>
+  ~load_query_id PROCINLINE:<{
+    64 LDU
+    SWAP
+  }>
+  ~skip_query_id PROCINLINE:<{
+    64 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_query_id PROCINLINE:<{
+    SWAP
+    64 STU
+  }>
+  ~load_op_and_query_id PROCINLINE:<{
+    ~load_op INLINECALLDICT
+    SWAP
+    ~load_query_id INLINECALLDICT
+    s1 s2 XCHG
+  }>
+  ~set_token_snake_metadata_entry PROC:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    SWAP
+    STSLICER
+    ENDC
+    s0 s2 XCHG
+    8 PUSHPOW2
+    DICTUSETREF
+  }>
+  create_token_onchain_metadata PROCINLINE:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    STDICT
+    ENDC
+  }>
+  OP_CREATE_TRANSFER PROCINLINE:<{
+    1414676814 PUSHINT
+  }>
+  OP_CREATE_BATCH PROCINLINE:<{
+    1111577667 PUSHINT
+  }>
+  OP_FUND PROCINLINE:<{
+    1179995716 PUSHINT
+  }>
+  OP_CLAIM PROCINLINE:<{
+    1129070921 PUSHINT
+  }>
+  OP_CANCEL PROCINLINE:<{
+    1128353347 PUSHINT
+  }>
+  OP_REFUND PROCINLINE:<{
+    1380271701 PUSHINT
+  }>
+  OP_SET_FEE PROCINLINE:<{
+    1397114181 PUSHINT
+  }>
+  OP_SET_LIMITS PROCINLINE:<{
+    1397508429 PUSHINT
+  }>
+  OP_SET_JWL PROCINLINE:<{
+    1397380940 PUSHINT
+  }>
+  OP_SET_OWNER PROCINLINE:<{
+    1397708622 PUSHINT
+  }>
+  OP_WITHDRAW_TON PROCINLINE:<{
+    1465141316 PUSHINT
+  }>
+  OP_WITHDRAW_JETTON PROCINLINE:<{
+    1464489796 PUSHINT
+  }>
+  OP_EXEC_BATCH PROCINLINE:<{
+    1163412052 PUSHINT
+  }>
+  JETTON_OP_TRANSFER PROCINLINE:<{
+    260734629 PUSHINT
+  }>
+  JETTON_OP_INTERNAL_TRANSFER PROCINLINE:<{
+    395134233 PUSHINT
+  }>
+  get_src_addr PROCINLINE:<{
+    CTOS
+    1 LDU
+    SWAP
+    0 EQINT
+    100 THROWIFNOT
+    1 LDU
+    NIP
+    1 LDU
+    NIP
+    1 LDU
+    NIP
+    LDMSGADDR
+    DROP
+  }>
+  is_eq_addr PROCINLINE:<{
+    SDEQ
+  }>
+  parse_fund PROCINLINE:<{
+    DUP
+    SEMPTY
+    IF:<{
+      DROP
+      0 PUSHINT
+      DUP
+    }>ELSE<{
+      32 LDU
+      64 LDU
+      DROP
+      OP_FUND INLINECALLDICT
+      s1 s2 XCHG
+      EQUAL
+      IFJMP:<{
+        1 PUSHINT
+        SWAP
+      }>
+      DROP
+      0 PUSHINT
+      DUP
+    }>
+  }>
+  parse_jetton_internal_transfer PROCINLINE:<{
+    32 LDU
+    JETTON_OP_INTERNAL_TRANSFER INLINECALLDICT
+    s1 s2 XCHG
+    EQUAL
+    110 THROWIFNOT
+    64 LDU
+    NIP
+    LDVARUINT16
+    LDMSGADDR
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    1 LDU
+    SWAP
+    0 EQINT
+    IF:<{
+    }>ELSE<{
+      LDREF
+      DROP
+      CTOS
+    }>
+  }>
+  make_std_addr PROCINLINE:<{
+    0 PUSHINT
+    2 PUSHINT
+    NEWC
+    2 STU
+    1 STU
+    s1 s2 XCHG
+    8 STI
+    256 STU
+    ENDC
+    CTOS
+  }>
+  send_ton PROCINLINE:<{
+    0 PUSHINT
+    24 PUSHINT
+    NEWC
+    6 STU
+    s0 s3 XCHG2
+    STSLICER
+    SWAP
+    STVARUINT16
+    107 STU
+    ENDC
+    1 PUSHINT
+    SENDRAWMSG
+  }>
+  MODE_ESCROW PROCINLINE:<{
+    0 PUSHINT
+  }>
+  MODE_INVOICE_OPEN PROCINLINE:<{
+    1 PUSHINT
+  }>
+  MODE_INVOICE_RESTRICTED PROCINLINE:<{
+    2 PUSHINT
+  }>
+  ST_CREATED PROCINLINE:<{
+    0 PUSHINT
+  }>
+  ST_FUNDED PROCINLINE:<{
+    1 PUSHINT
+  }>
+  ST_CLAIMED PROCINLINE:<{
+    2 PUSHINT
+  }>
+  ST_CANCELLED PROCINLINE:<{
+    3 PUSHINT
+  }>
+  ST_REFUNDED PROCINLINE:<{
+    4 PUSHINT
+  }>
+  ASSET_TON PROCINLINE:<{
+    0 PUSHINT
+  }>
+  ASSET_JETTON PROCINLINE:<{
+    1 PUSHINT
+  }>
+  load_data PROC:<{
+    c4 PUSH
+    CTOS
+    64 LDU
+    SWAP
+    g_id SETGLOB
+    LDMSGADDR
+    SWAP
+    g_creator SETGLOB
+    LDMSGADDR
+    SWAP
+    g_recipient SETGLOB
+    8 LDU
+    SWAP
+    g_mode SETGLOB
+    LDMSGADDR
+    SWAP
+    g_payer SETGLOB
+    LDMSGADDR
+    SWAP
+    g_funder SETGLOB
+    8 LDU
+    SWAP
+    g_asset_tag SETGLOB
+    LDMSGADDR
+    SWAP
+    g_jetton_master SETGLOB
+    LDVARUINT16
+    SWAP
+    g_amount SETGLOB
+    16 LDU
+    SWAP
+    g_fee_bps SETGLOB
+    LDMSGADDR
+    SWAP
+    g_fee_collector SETGLOB
+    32 LDU
+    SWAP
+    g_deadline SETGLOB
+    8 LDU
+    DROP
+    g_status SETGLOB
+  }>
+  save_data PROC:<{
+    NEWC
+    ENDC
+    c4 POP
+  }>
+  calc_fee PROCINLINE:<{
+    g_fee_bps GETGLOB
+    MUL
+    10000 PUSHINT
+    DIV
+  }>
+  require_status PROCINLINE:<{
+    g_status GETGLOB
+    SWAP
+    EQUAL
+    430 THROWIFNOT
+  }>
+  require_recipient PROCINLINE:<{
+    g_recipient GETGLOB
+    is_eq_addr INLINECALLDICT
+    431 THROWIFNOT
+  }>
+  require_creator PROCINLINE:<{
+    g_creator GETGLOB
+    is_eq_addr INLINECALLDICT
+    432 THROWIFNOT
+  }>
+  require_can_fund PROCINLINE:<{
+    CONT:<{
+      c2 SAVE
+      SAMEALTSAVE
+      g_mode GETGLOB
+      MODE_ESCROW INLINECALLDICT
+      EQUAL
+      IF:<{
+        g_creator GETGLOB
+        is_eq_addr INLINECALLDICT
+        440 THROWIFNOT
+      }>ELSE<{
+        g_mode GETGLOB
+        MODE_INVOICE_OPEN INLINECALLDICT
+        EQUAL
+        IFJMP:<{
+          DROP
+          RETALT
+        }>
+        g_payer GETGLOB
+        is_eq_addr INLINECALLDICT
+        441 THROWIFNOT
+      }>
+    }>
+    EXECUTE
+  }>
+  is_expired PROCINLINE:<{
+    g_deadline GETGLOB
+    0 NEQINT
+    NOW
+    g_deadline GETGLOB
+    GREATER
+    AND
+  }>
+  mark_funded PROCINLINE:<{
+    g_mode GETGLOB
+    MODE_ESCROW INLINECALLDICT
+    EQUAL
+    IF:<{
+      DROP
+      g_creator GETGLOB
+      g_funder SETGLOB
+    }>ELSE<{
+      g_funder SETGLOB
+    }>
+    ST_FUNDED INLINECALLDICT
+    g_status SETGLOB
+    save_data CALLDICT
+  }>
+  send_simple PROCINLINE:<{
+    0 PUSHINT
+    24 PUSHINT
+    NEWC
+    6 STU
+    s0 s3 XCHG2
+    STSLICER
+    SWAP
+    STVARUINT16
+    107 STU
+    ENDC
+    1 PUSHINT
+    SENDRAWMSG
+  }>
+  recv_internal PROC:<{
+    c2 SAVE
+    SAMEALTSAVE
+    NIP
+    load_data CALLDICT
+    DUP
+    SEMPTY
+    0 EQINT
+    IF:<{
+      DUP
+      32 LDU
+      DROP
+      JETTON_OP_INTERNAL_TRANSFER INLINECALLDICT
+      EQUAL
+      IFJMP:<{
+        NIP
+        parse_jetton_internal_transfer INLINECALLDICT
+        NIP
+        g_asset_tag GETGLOB
+        ASSET_JETTON INLINECALLDICT
+        EQUAL
+        450 THROWIFNOT
+        g_amount GETGLOB
+        s1 s2 XCHG
+        EQUAL
+        451 THROWIFNOT
+        32 LDU
+        NIP
+        64 LDU
+        DROP
+        g_id GETGLOB
+        EQUAL
+        452 THROWIFNOT
+        RETALT
+      }>
+    }>
+    g_status GETGLOB
+    ST_CREATED INLINECALLDICT
+    EQUAL
+    IF:<{
+      DUP
+      parse_fund INLINECALLDICT
+      DROP
+      1 EQINT
+      IFJMP:<{
+        DROP
+        g_asset_tag GETGLOB
+        ASSET_TON INLINECALLDICT
+        EQUAL
+        460 THROWIFNOT
+        g_amount GETGLOB
+        GEQ
+        461 THROWIFNOT
+        RETALT
+      }>
+      NIP
+    }>ELSE<{
+      NIP
+    }>
+    DUP
+    SEMPTY
+    IFJMP:<{
+      DROP
+    }>
+    32 LDU
+    DROP
+    OP_CLAIM INLINECALLDICT
+    s1 s(-1) PUXC
+    EQUAL
+    IFJMP:<{
+      DROP
+      g_amount GETGLOB
+      calc_fee INLINECALLDICT
+      g_asset_tag GETGLOB
+      ASSET_TON INLINECALLDICT
+      EQUAL
+      IF:<{
+        DUP
+        0 GTINT
+        IF:<{
+          g_fee_collector GETGLOB
+          OVER
+          send_simple INLINECALLDICT
+        }>
+        g_recipient GETGLOB
+        g_amount GETGLOB
+        ROT
+        SUB
+        send_simple INLINECALLDICT
+      }>ELSE<{
+        DROP
+        470 THROW
+      }>
+      ST_CLAIMED INLINECALLDICT
+      g_status SETGLOB
+      save_data CALLDICT
+    }>
+    OP_CANCEL INLINECALLDICT
+    s1 s(-1) PUXC
+    EQUAL
+    IFJMP:<{
+      DROP
+      ST_CANCELLED INLINECALLDICT
+      g_status SETGLOB
+      save_data CALLDICT
+    }>
+    OP_REFUND INLINECALLDICT
+    EQUAL
+    IFJMP:<{
+      is_expired INLINECALLDICT
+      480 THROWIFNOT
+      g_asset_tag GETGLOB
+      ASSET_TON INLINECALLDICT
+      EQUAL
+      IF:<{
+        g_funder GETGLOB
+        g_amount GETGLOB
+        send_simple INLINECALLDICT
+      }>ELSE<{
+        481 THROW
+      }>
+      ST_REFUNDED INLINECALLDICT
+      g_status SETGLOB
+      save_data CALLDICT
+    }>
+    499 THROW
+  }>
+  get_state PROC:<{
+    load_data CALLDICT
+    g_id GETGLOB
+    g_mode GETGLOB
+    g_asset_tag GETGLOB
+    g_status GETGLOB
+  }>
+}END>c

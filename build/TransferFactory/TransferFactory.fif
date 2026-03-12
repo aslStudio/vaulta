@@ -1,0 +1,488 @@
+"Asm.fif" include
+// automatically generated from `contracts/transfer_factory.fc` incl:`contracts/imports/stdlib.fc` incl:`contracts/opcodes.fc` incl:`contracts/utils.fc` 
+PROGRAM{
+  DECLPROC ~load_bool
+  DECLPROC store_bool
+  DECLPROC store_address_none
+  DECLPROC is_address_none
+  DECLPROC store_msg_flags_and_address_none
+  DECLPROC ~load_msg_flags
+  DECLPROC is_bounced
+  DECLPROC ~skip_bounced_prefix
+  DECLPROC store_statinit_ref_and_body_ref
+  DECLPROC store_only_body_ref
+  DECLPROC store_prefix_only_body
+  DECLPROC ~retrieve_fwd_fee
+  DECLPROC ~load_op
+  DECLPROC ~skip_op
+  DECLPROC store_op
+  DECLPROC ~load_query_id
+  DECLPROC ~skip_query_id
+  DECLPROC store_query_id
+  DECLPROC ~load_op_and_query_id
+  DECLPROC ~set_token_snake_metadata_entry
+  DECLPROC create_token_onchain_metadata
+  DECLPROC OP_CREATE_TRANSFER
+  DECLPROC OP_CREATE_BATCH
+  DECLPROC OP_FUND
+  DECLPROC OP_CLAIM
+  DECLPROC OP_CANCEL
+  DECLPROC OP_REFUND
+  DECLPROC OP_SET_FEE
+  DECLPROC OP_SET_LIMITS
+  DECLPROC OP_SET_JWL
+  DECLPROC OP_SET_OWNER
+  DECLPROC OP_WITHDRAW_TON
+  DECLPROC OP_WITHDRAW_JETTON
+  DECLPROC OP_EXEC_BATCH
+  DECLPROC JETTON_OP_TRANSFER
+  DECLPROC JETTON_OP_INTERNAL_TRANSFER
+  DECLPROC get_src_addr
+  DECLPROC is_eq_addr
+  DECLPROC parse_fund
+  DECLPROC parse_jetton_internal_transfer
+  DECLPROC make_std_addr
+  DECLPROC send_ton
+  DECLPROC build_state_init
+  DECLPROC build_deploy_msg
+  DECLPROC load_data
+  DECLPROC save_data
+  DECLPROC recv_internal
+  92745 DECLMETHOD get_last
+  114688 DECLMETHOD get_ping
+  DECLGLOBVAR g_owner
+  DECLGLOBVAR g_code_transfer
+  DECLGLOBVAR g_fee_collector
+  DECLGLOBVAR g_next_id
+  DECLGLOBVAR g_last_id
+  DECLGLOBVAR g_last_addr
+  ~load_bool PROCINLINE:<{
+    1 LDI
+    SWAP
+  }>
+  store_bool PROCINLINE:<{
+    SWAP
+    1 STI
+  }>
+  store_address_none PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    2 STU
+  }>
+  is_address_none PROCINLINE:<{
+    2 PLDU
+    0 EQINT
+  }>
+  store_msg_flags_and_address_none PROCINLINE:<{
+    SWAP
+    6 STU
+  }>
+  ~load_msg_flags PROCINLINE:<{
+    4 LDU
+    SWAP
+  }>
+  is_bounced PROCINLINE:<{
+    1 PUSHINT
+    AND
+    1 EQINT
+  }>
+  ~skip_bounced_prefix PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_statinit_ref_and_body_ref PROCINLINE:<{
+    7 PUSHINT
+    s0 s3 XCHG2
+    108 STU
+    STREF
+    STREF
+  }>
+  store_only_body_ref PROCINLINE:<{
+    1 PUSHINT
+    ROT
+    107 STU
+    STREF
+  }>
+  store_prefix_only_body PROCINLINE:<{
+    0 PUSHINT
+    SWAP
+    107 STU
+  }>
+  ~retrieve_fwd_fee PROCINLINE:<{
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    SKIPDICT
+    LDVARUINT16
+    NIP
+    LDVARUINT16
+    SWAP
+  }>
+  ~load_op PROCINLINE:<{
+    32 LDU
+    SWAP
+  }>
+  ~skip_op PROCINLINE:<{
+    32 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_op PROCINLINE:<{
+    SWAP
+    32 STU
+  }>
+  ~load_query_id PROCINLINE:<{
+    64 LDU
+    SWAP
+  }>
+  ~skip_query_id PROCINLINE:<{
+    64 PUSHINT
+    SDSKIPFIRST
+  }>
+  store_query_id PROCINLINE:<{
+    SWAP
+    64 STU
+  }>
+  ~load_op_and_query_id PROCINLINE:<{
+    ~load_op INLINECALLDICT
+    SWAP
+    ~load_query_id INLINECALLDICT
+    s1 s2 XCHG
+  }>
+  ~set_token_snake_metadata_entry PROC:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    SWAP
+    STSLICER
+    ENDC
+    s0 s2 XCHG
+    8 PUSHPOW2
+    DICTUSETREF
+  }>
+  create_token_onchain_metadata PROCINLINE:<{
+    0 PUSHINT
+    NEWC
+    8 STU
+    STDICT
+    ENDC
+  }>
+  OP_CREATE_TRANSFER PROCINLINE:<{
+    1414676814 PUSHINT
+  }>
+  OP_CREATE_BATCH PROCINLINE:<{
+    1111577667 PUSHINT
+  }>
+  OP_FUND PROCINLINE:<{
+    1179995716 PUSHINT
+  }>
+  OP_CLAIM PROCINLINE:<{
+    1129070921 PUSHINT
+  }>
+  OP_CANCEL PROCINLINE:<{
+    1128353347 PUSHINT
+  }>
+  OP_REFUND PROCINLINE:<{
+    1380271701 PUSHINT
+  }>
+  OP_SET_FEE PROCINLINE:<{
+    1397114181 PUSHINT
+  }>
+  OP_SET_LIMITS PROCINLINE:<{
+    1397508429 PUSHINT
+  }>
+  OP_SET_JWL PROCINLINE:<{
+    1397380940 PUSHINT
+  }>
+  OP_SET_OWNER PROCINLINE:<{
+    1397708622 PUSHINT
+  }>
+  OP_WITHDRAW_TON PROCINLINE:<{
+    1465141316 PUSHINT
+  }>
+  OP_WITHDRAW_JETTON PROCINLINE:<{
+    1464489796 PUSHINT
+  }>
+  OP_EXEC_BATCH PROCINLINE:<{
+    1163412052 PUSHINT
+  }>
+  JETTON_OP_TRANSFER PROCINLINE:<{
+    260734629 PUSHINT
+  }>
+  JETTON_OP_INTERNAL_TRANSFER PROCINLINE:<{
+    395134233 PUSHINT
+  }>
+  get_src_addr PROCINLINE:<{
+    CTOS
+    1 LDU
+    SWAP
+    0 EQINT
+    100 THROWIFNOT
+    1 LDU
+    NIP
+    1 LDU
+    NIP
+    1 LDU
+    NIP
+    LDMSGADDR
+    DROP
+  }>
+  is_eq_addr PROCINLINE:<{
+    SDEQ
+  }>
+  parse_fund PROCINLINE:<{
+    DUP
+    SEMPTY
+    IF:<{
+      DROP
+      0 PUSHINT
+      DUP
+    }>ELSE<{
+      32 LDU
+      64 LDU
+      DROP
+      OP_FUND INLINECALLDICT
+      s1 s2 XCHG
+      EQUAL
+      IFJMP:<{
+        1 PUSHINT
+        SWAP
+      }>
+      DROP
+      0 PUSHINT
+      DUP
+    }>
+  }>
+  parse_jetton_internal_transfer PROCINLINE:<{
+    32 LDU
+    JETTON_OP_INTERNAL_TRANSFER INLINECALLDICT
+    s1 s2 XCHG
+    EQUAL
+    110 THROWIFNOT
+    64 LDU
+    NIP
+    LDVARUINT16
+    LDMSGADDR
+    LDMSGADDR
+    NIP
+    LDVARUINT16
+    NIP
+    1 LDU
+    SWAP
+    0 EQINT
+    IF:<{
+    }>ELSE<{
+      LDREF
+      DROP
+      CTOS
+    }>
+  }>
+  make_std_addr PROCINLINE:<{
+    0 PUSHINT
+    2 PUSHINT
+    NEWC
+    2 STU
+    1 STU
+    s1 s2 XCHG
+    8 STI
+    256 STU
+    ENDC
+    CTOS
+  }>
+  send_ton PROCINLINE:<{
+    0 PUSHINT
+    24 PUSHINT
+    NEWC
+    6 STU
+    s0 s3 XCHG2
+    STSLICER
+    SWAP
+    STVARUINT16
+    107 STU
+    ENDC
+    1 PUSHINT
+    SENDRAWMSG
+  }>
+  build_state_init PROCINLINE:<{
+    PUSHNULL
+    1 PUSHINT
+    DUP
+    0 PUSHINT
+    DUP
+    NEWC
+    1 STU
+    1 STU
+    1 STU
+    s1 s4 XCHG
+    STREF
+    s1 s3 XCHG
+    1 STU
+    STREF
+    STDICT
+    ENDC
+  }>
+  build_deploy_msg PROCINLINE:<{
+    2 1 BLKDROP2
+    NEWC
+    ENDC
+    NEWC
+    -ROT
+    store_statinit_ref_and_body_ref INLINECALLDICT
+    ENDC
+  }>
+  load_data PROC:<{
+    c4 PUSH
+    CTOS
+    LDMSGADDR
+    SWAP
+    g_owner SETGLOB
+    LDREF
+    SWAP
+    g_code_transfer SETGLOB
+    LDMSGADDR
+    SWAP
+    g_fee_collector SETGLOB
+    64 LDU
+    SWAP
+    g_next_id SETGLOB
+    DUP
+    SEMPTY
+    IFJMP:<{
+      DROP
+      0 PUSHINT
+      g_last_id SETGLOB
+      <b 0 2 u, b> <s PUSHSLICE
+      g_last_addr SETGLOB
+    }>
+    64 LDU
+    SWAP
+    g_last_id SETGLOB
+    DUP
+    SEMPTY
+    IFJMP:<{
+      DROP
+      <b 0 2 u, b> <s PUSHSLICE
+      g_last_addr SETGLOB
+    }>
+    LDMSGADDR
+    DROP
+    g_last_addr SETGLOB
+  }>
+  save_data PROC:<{
+    NEWC
+    ENDC
+    c4 POP
+  }>
+  recv_internal PROC:<{
+    load_data CALLDICT
+    SWAP
+    get_src_addr INLINECALLDICT
+    OVER
+    SEMPTY
+    IFJMP:<{
+      3 BLKDROP
+    }>
+    SWAP
+    32 LDU
+    64 LDU
+    NIP
+    OP_CREATE_TRANSFER INLINECALLDICT
+    s1 s2 XCHG
+    EQUAL
+    IFJMP:<{
+      8 LDU
+      LDMSGADDR
+      LDMSGADDR
+      8 LDU
+      LDMSGADDR
+      LDVARUINT16
+      16 LDU
+      32 LDU
+      DROP
+      TRUE
+      s8 PUSH
+      3 LESSINT
+      AND
+      515 THROWIFNOT
+      s4 PUSH
+      0 EQINT
+      512 THROWIFNOT
+      OVER
+      2000 PUSHINT
+      LEQ
+      513 THROWIFNOT
+      s2 PUSH
+      0 GTINT
+      514 THROWIFNOT
+      g_next_id GETGLOB
+      g_next_id GETGLOB
+      INC
+      g_next_id SETGLOB
+      0 PUSHINT
+      OVER
+      NEWC
+      64 STU
+      s0 s11 XCHG2
+      STSLICER
+      s0 s8 XCHG2
+      STSLICER
+      s1 s8 XCHG
+      8 STU
+      s0 s5 XCHG2
+      STSLICER
+      <b 0 2 u, b> <s PUSHSLICE
+      STSLICER
+      s1 s3 XCHG
+      8 STU
+      SWAP
+      STSLICER
+      SWAP
+      STVARUINT16
+      16 STU
+      g_fee_collector GETGLOB
+      STSLICER
+      s1 s2 XCHG
+      32 STU
+      s1 s2 XCHG
+      8 STU
+      ENDC
+      g_code_transfer GETGLOB
+      SWAP
+      build_state_init INLINECALLDICT
+      DUP
+      HASHCU
+      0 PUSHINT
+      SWAP
+      make_std_addr INLINECALLDICT
+      s0 s2 XCHG
+      g_last_id SETGLOB
+      OVER
+      g_last_addr SETGLOB
+      save_data CALLDICT
+      COMMIT
+      s0 s2 XCHG
+      60000000 PUSHINT
+      SUB
+      DUP
+      0 GTINT
+      511 THROWIFNOT
+      ROT
+      build_deploy_msg INLINECALLDICT
+      2 PUSHINT
+      SENDRAWMSG
+    }>
+    3 BLKDROP
+    499 THROW
+  }>
+  get_last PROC:<{
+    load_data CALLDICT
+    NEWC
+    g_last_addr GETGLOB
+    STSLICER
+    ENDC
+    g_last_id GETGLOB
+  }>
+  get_ping PROC:<{
+    777 PUSHINT
+  }>
+}END>c

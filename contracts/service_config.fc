@@ -1,0 +1,122 @@
+;; service_config.fc
+#include "imports/stdlib.fc";
+#include "opcodes.fc";
+#include "utils.fc";
+
+;; Storage layout:
+;; owner:MsgAddress
+;; fee_bps:uint16
+;; whitelist_enabled:uint1
+;; jetton_whitelist:dict (key=hash(addr), value=1)
+
+global slice g_owner;
+global int   g_fee_bps;
+global int   g_wl_enabled;
+global cell  g_wl_dict;
+
+() load_data() impure {
+  slice ds = get_data().begin_parse();
+  g_owner = ds~load_msg_addr();
+  g_fee_bps = ds~load_uint(16);
+  g_wl_enabled = ds~load_uint(1);
+  g_wl_dict = ds~load_dict(); ;; может быть null
+}
+
+() save_data() impure {
+  builder b = begin_cell();
+  b.store_slice(g_owner);
+  b.store_uint(g_fee_bps, 16);
+  b.store_uint(g_wl_enabled, 1);
+  b.store_dict(g_wl_dict);
+  set_data(b.end_cell());
+}
+
+int key_addr(slice a) inline {
+  ;; ключ для dict: 256-bit hash адреса
+  return slice_hash(a);
+}
+
+int wl_has(slice jetton_master) inline {
+  if (g_wl_enabled == 0) {
+    return 1; ;; whitelist выключен => всё разрешено
+  }
+  int key = slice_hash(jetton_master);
+  (slice v, int ok) = udict_get?(g_wl_dict, 256, key);
+  return ok;
+}
+
+() require_owner(slice sender) inline {
+  throw_unless(401, is_eq_addr(sender, g_owner));
+}
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+  load_data();
+  slice sender = get_src_addr(in_msg_full);
+
+  if (slice_empty?(in_msg_body)) {
+    ;; пустые internal сообщения игнорируем
+    return ();
+  }
+
+  int op = in_msg_body~load_uint(32);
+  int qid = in_msg_body~load_uint(64);
+
+  if (op == OP_SET_FEE()) {
+    require_owner(sender);
+    int new_fee = in_msg_body~load_uint(16);
+    throw_unless(402, new_fee <= 2000); ;; до 20% (чтобы случайно не убиться)
+    g_fee_bps = new_fee;
+    save_data();
+    return ();
+  }
+
+  if (op == OP_SET_JWL()) {
+    require_owner(sender);
+    int enabled = in_msg_body~load_uint(1);
+    g_wl_enabled = enabled;
+
+    ;; дальше: addr + allow(1/0)
+    slice jm = in_msg_body~load_msg_addr();
+    int allow = in_msg_body~load_uint(1);
+
+    int key = slice_hash(jm);
+    if (allow == 1) {
+      g_wl_dict = udict_set(g_wl_dict, 256, key, begin_cell().store_uint(1,1).end_cell().begin_parse());
+    } else {
+      (cell new_dict, int ok) = udict_delete?(g_wl_dict, 256, key);
+      g_wl_dict = new_dict;
+    }
+    save_data();
+    return ();
+  }
+
+  if (op == OP_SET_OWNER()) {
+    require_owner(sender);
+    slice new_owner = in_msg_body~load_msg_addr();
+    g_owner = new_owner;
+    save_data();
+    return ();
+  }
+
+  ;; неизвестные op
+  throw(499);
+}
+
+;; --- get methods (для фронта/скриптов чтения) ---
+
+;; returns (fee_bps, wl_enabled)
+(int, int) get_config() method_id {
+  load_data();
+  return (g_fee_bps, g_wl_enabled);
+}
+
+;; returns (0/1) for whitelist check
+(int) get_whitelist(slice jetton_master) method_id {
+  load_data();
+  return wl_has(jetton_master);
+}
+
+(slice) get_owner() method_id {
+  load_data();
+  return g_owner;
+}
